@@ -10,6 +10,7 @@ import { SERVER_URI } from '@/utils/constants';
 import { getAccessToken } from '@/utils/currentUser';
 import { useFormDataParser } from '@/utils/form-data';
 import { hasWritePermission } from '@/utils/gis';
+import { markEditingFromList } from '@/utils/listReturn';
 import { alert, yesNo } from '@/utils/modal';
 import { sortFeatures } from '@/utils/sort';
 
@@ -71,6 +72,7 @@ const ButanetsuTable: React.FunctionComponent<ButanetsuTableProps> = (p) => {
     if (!id) return;
 
     const yesNoCheck = await yesNo('位置情報の編集を行いますか？');
+    markEditingFromList('search');
     paramParser.updateData({
       dataType: 'butanetsu',
       isLocationSkipped: !yesNoCheck,

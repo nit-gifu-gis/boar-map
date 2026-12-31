@@ -11,6 +11,7 @@ import Header from '@/components/organisms/header';
 import { LatLngZoom, LatLngZoomCookie, Location } from '@/components/organisms/mapBase/interface';
 import SelectionMap from '@/components/organisms/selectionMap';
 import { InputFormData, useFormDataParser } from '@/utils/form-data';
+import { prepareReturnToList } from '@/utils/listReturn';
 
 import { InputFormTemplateCommonProps } from '../interfaces';
 
@@ -114,8 +115,7 @@ const LocationSelectorTemplate: React.FC<InputFormTemplateCommonProps> = ({ isEd
   }, [defaultLoc]);
 
   const onClickPrev = useCallback(() => {
-    if (sessionStorage.getItem('fromList') === '1') {
-      sessionStorage.setItem('fromList', '2');
+    if (isEditing && prepareReturnToList()) {
       router.push('/list');
       return;
     }

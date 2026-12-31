@@ -14,6 +14,7 @@ import { getAccessToken } from '@/utils/currentUser';
 import { InputFormData, useFormDataParser } from '@/utils/form-data';
 import { to_header_color, to_header_title } from '@/utils/header';
 import { createImageConfigs } from '@/utils/imageConfig';
+import { prepareReturnToList } from '@/utils/listReturn';
 import { alert, confirm } from '@/utils/modal';
 
 import { InputFormTemplateCommonProps } from '../interfaces';
@@ -194,7 +195,11 @@ const DataConfirmTemplate: React.FC<InputFormTemplateCommonProps> = ({ isEditing
         submittedRef.current = true;
         paramParser.updateData(null);
         setIsLoading(false);
-        router.push('/map');
+        if (isEditing && prepareReturnToList()) {
+          router.push('/list');
+        } else {
+          router.push('/map');
+        }
       } else {
         console.error(json['error']);
         await alert('エラーが発生しました。\n' + json['error']);
