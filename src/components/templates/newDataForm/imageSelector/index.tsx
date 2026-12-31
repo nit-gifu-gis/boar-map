@@ -10,6 +10,7 @@ import Header from '@/components/organisms/header';
 import { InputFormData, useFormDataParser } from '@/utils/form-data';
 import { to_header_color } from '@/utils/header';
 import { createImageConfigs } from '@/utils/imageConfig';
+import { prepareReturnToList } from '@/utils/listReturn';
 import { alert } from '@/utils/modal';
 
 import { InputFormTemplateCommonProps } from '../interfaces';
@@ -170,8 +171,7 @@ const ImageSelectorTemplate: React.FC<InputFormTemplateCommonProps> = ({ isEditi
   ]);
 
   const onClickPrev = useCallback(() => {
-    if (sessionStorage.getItem('fromList') === '1') {
-      sessionStorage.setItem('fromList', '2');
+    if (isEditing && prepareReturnToList()) {
       router.push('/list');
       return;
     }

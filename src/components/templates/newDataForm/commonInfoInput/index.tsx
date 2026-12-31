@@ -11,6 +11,7 @@ import Footer from '@/components/organisms/footer';
 import Header from '@/components/organisms/header';
 import { InputFormData, useFormDataParser } from '@/utils/form-data';
 import { to_header_color, to_header_title } from '@/utils/header';
+import { prepareReturnToList } from '@/utils/listReturn';
 import { alert } from '@/utils/modal';
 
 import { InputFormTemplateCommonProps } from '../interfaces';
@@ -86,6 +87,10 @@ const CommonInfoInputTemplate: React.FC<InputFormTemplateCommonProps> = ({ isEdi
     if (isEditing) {
       if (paramParser.currentData.isImageSkipped) {
         if (paramParser.currentData.isLocationSkipped) {
+          if (prepareReturnToList()) {
+            router.push('/list');
+            return;
+          }
           router.push(
             {
               pathname: '/detail',
