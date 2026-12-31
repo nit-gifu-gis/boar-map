@@ -210,8 +210,7 @@ const SearchForm: React.FunctionComponent<SearchFormProps> = ({ onClick }) => {
       division: division,
       userList: userList.length !== 0 ? userList[0].name : '',
     };
-    console.log(saveParam);
-    localStorage.setItem("latestSearchParam", JSON.stringify(saveParam));
+    localStorage.setItem('latestSearchParam', JSON.stringify(saveParam));
 
     const data = new FormData();
     data.append('fromDate', date1);
