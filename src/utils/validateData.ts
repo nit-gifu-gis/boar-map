@@ -1,14 +1,23 @@
-export const checkDateError = (dateString: string) => {
-  const date = new Date(dateString);
-  // 不正な日付
-  if (date.toString() === 'Invalid Date') {
+export interface DateValidationOptions {
+  allowFuture?: boolean;
+}
+
+export const checkDateError = (dateString: string, options?: DateValidationOptions) => {
+  if (!dateString || dateString.trim() === '') {
     return '日付が入力されていません。';
   }
-  // 今日の日付
-  const today = new Date();
-  if (compareDate(date, today) > 0) {
-    // 未来の日付だったら不正
-    return '未来の日付が入力されています。';
+  const date = new Date(dateString);
+  // 不正な日付
+  if (Number.isNaN(date.getTime())) {
+    return '日付が入力されていません。';
+  }
+  if (!options?.allowFuture) {
+    // 今日の日付
+    const today = new Date();
+    if (compareDate(date, today) > 0) {
+      // 未来の日付だったら不正
+      return '未来の日付が入力されています。';
+    }
   }
   return null;
 };

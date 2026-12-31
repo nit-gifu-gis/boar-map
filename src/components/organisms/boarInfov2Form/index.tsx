@@ -252,8 +252,10 @@ const BoarInfov2Form = React.forwardRef<FeatureEditorHandler, BoarInfov2FormProp
     };
 
     const validateData = async () => {
-      let valid = validateDate();
-      valid = valid && validateCatchNum();
+      const isDateValid = validateDate();
+      const isArrivalDateValid = validateArrivalDate();
+      const isCatchNumValid = validateCatchNum();
+      let valid = isDateValid && isArrivalDateValid && isCatchNumValid;
       await new Promise<void>((resolve) => {
         setBoarFormList((boarList) => {
           if (boarList != null) {
@@ -312,6 +314,18 @@ const BoarInfov2Form = React.forwardRef<FeatureEditorHandler, BoarInfov2FormProp
         return false;
       }
       updateError('date', undefined);
+      return true;
+    };
+
+    const validateArrivalDate = () => {
+      const form = getForm();
+      const dateStr = form['arrival_date'].value;
+      const error = checkDateError(dateStr, { allowFuture: true });
+      if (error != null) {
+        updateError('arrival_date', error);
+        return false;
+      }
+      updateError('arrival_date', undefined);
       return true;
     };
 
@@ -474,6 +488,10 @@ const BoarInfov2Form = React.forwardRef<FeatureEditorHandler, BoarInfov2FormProp
             type='date'
             id='arrival_date'
             defaultValue={featureValueOrUndefined('検体到着日')}
+            defaultToday={false}
+            required={true}
+            onChange={validateArrivalDate}
+            error={errors.arrival_date}
             caption='平日水曜日以外の午前中指定'
           />
           <div style={{ display: !isEnv && isMultiple ? 'block' : 'none' }}>

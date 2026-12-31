@@ -34,6 +34,7 @@ const InfoInput: React.FunctionComponent<InfoInputProps> = (props) => {
           onChange={props.onChange}
           error={props.error != null && props.error != ''}
           required={props.required}
+          defaultToday={props.defaultToday}
         />
       );
       break;
