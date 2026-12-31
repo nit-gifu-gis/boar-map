@@ -1,13 +1,16 @@
+import { SERVER_URI } from './constants';
+import { getAccessToken } from './currentUser';
+import { isJibieDisposal, normalizeIndividualId, validateIndividualId } from './jibieId';
 import {
   MyTraderInfo,
   TraderInfo,
   TraderList,
 } from '../components/atomos/boarDetailForm/interface';
-import { SERVER_URI } from './constants';
-import { getAccessToken } from './currentUser';
+
+export { isJibieDisposal, normalizeIndividualId, validateIndividualId };
 
 export const checkLuhn = (value: string): boolean => {
-  if (value.length < 0) return false;
+  if (value.length === 0) return false;
   return calcLuhn(value.slice(0, -1)) === parseInt(value.slice(-1));
 };
 
@@ -61,61 +64,20 @@ export const fetchTraderList = async (): Promise<TraderList> => {
 
 export const getTraderByName = async (name: string, area?: string): Promise<TraderInfo | null> => {
   const list = await fetchTraderList();
-  if (area != undefined && area != null && !area && area !== ' ' && !list.area.includes(area))
+  const hasAreaFilter = area != null && area !== ' ' && area !== '';
+  if (hasAreaFilter && !list.area.includes(area)) {
     return null;
+  }
 
-  if (area == null || area === ' ' || area === '') {
-    for (let i = 0; i < list.area.length; i++) {
-      const traders = list.trader[list.area[i]];
-      for (let j = 0; j < traders.length; j++) {
-        const trader = traders[j];
-        if (trader.name === name) {
-          trader.area = list.area[i];
-          return trader;
-        }
-      }
-    }
-  } else {
-    const traders = list.trader[area];
-    for (let i = 0; i < traders.length; i++) {
-      const trader = traders[i];
+  const targetAreas = hasAreaFilter ? [area] : list.area;
+  for (const currentArea of targetAreas) {
+    const traders = list.trader[currentArea] ?? [];
+    for (const trader of traders) {
       if (trader.name === name) {
-        trader.area = area;
+        trader.area = currentArea;
         return trader;
       }
     }
-  }
-  return null;
-};
-
-export const isJibieDisposal = (disposal?: string | null): boolean => {
-  return disposal === '利活用（ジビエ利用）' || disposal === 'ジビエ業者渡し';
-};
-
-const toHalfWidthAscii = (value: string): string => {
-  return value
-    .replace(/[Ａ-Ｚａ-ｚ０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
-    .replace(/[ー－―‐]/g, '-');
-};
-
-const INDIVIDUAL_ID_BODY_PATTERN = /^[A-Z0-9]*[A-Z][A-Z0-9]*[0-9]{3}$/;
-
-export const normalizeIndividualId = (raw: string): string => {
-  const cleaned = toHalfWidthAscii(raw).trim().replace(/-/g, '').toUpperCase();
-  if (cleaned === '') return '';
-  if (!INDIVIDUAL_ID_BODY_PATTERN.test(cleaned)) {
-    return cleaned;
-  }
-  return `${cleaned.slice(0, -3)}-${cleaned.slice(-3)}`;
-};
-
-export const validateIndividualId = (raw: string): string | null => {
-  const trimmed = toHalfWidthAscii(raw).trim();
-  if (trimmed === '') return null;
-
-  const cleaned = trimmed.replace(/-/g, '').toUpperCase();
-  if (!INDIVIDUAL_ID_BODY_PATTERN.test(cleaned)) {
-    return '個体管理番号の形式が正しくありません。（例: A126-001 または A126001）';
   }
   return null;
 };
@@ -149,11 +111,5 @@ export const fetchTraderInfo = async (): Promise<MyTraderInfo> => {
 export const includeTrader = (list: TraderInfo[], value: TraderInfo): boolean => {
   if (value === null || value === undefined) return false;
 
-  for (let i = 0; i < list.length; i++) {
-    const v = list[i];
-    if (v.code == value.code && v.name == v.name) {
-      return true;
-    }
-  }
-  return false;
+  return list.some((v) => v.code === value.code && v.name === value.name);
 };
