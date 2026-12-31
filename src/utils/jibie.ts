@@ -88,15 +88,44 @@ export const getTraderByName = async (name: string, area?: string): Promise<Trad
   return null;
 };
 
+export const isJibieDisposal = (disposal?: string | null): boolean => {
+  return disposal === '利活用（ジビエ利用）' || disposal === 'ジビエ業者渡し';
+};
+
+const toHalfWidthAscii = (value: string): string => {
+  return value
+    .replace(/[Ａ-Ｚａ-ｚ０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
+    .replace(/[ー－―‐]/g, '-');
+};
+
+const INDIVIDUAL_ID_BODY_PATTERN = /^[A-Z0-9]*[A-Z][A-Z0-9]*[0-9]{3}$/;
+
+export const normalizeIndividualId = (raw: string): string => {
+  const cleaned = toHalfWidthAscii(raw).trim().replace(/-/g, '').toUpperCase();
+  if (cleaned === '') return '';
+  if (!INDIVIDUAL_ID_BODY_PATTERN.test(cleaned)) {
+    return cleaned;
+  }
+  return `${cleaned.slice(0, -3)}-${cleaned.slice(-3)}`;
+};
+
+export const validateIndividualId = (raw: string): string | null => {
+  const trimmed = toHalfWidthAscii(raw).trim();
+  if (trimmed === '') return null;
+
+  const cleaned = trimmed.replace(/-/g, '').toUpperCase();
+  if (!INDIVIDUAL_ID_BODY_PATTERN.test(cleaned)) {
+    return '個体管理番号の形式が正しくありません。（例: A126-001 または A126001）';
+  }
+  return null;
+};
+
 export const hasTrader = async (boars: Record<string, unknown>[]): Promise<boolean> => {
   const myInfo = await fetchTraderInfo();
   if (!myInfo) return false;
 
   for (let i = 0; i < boars.length; i++) {
-    if (
-      boars[i]['処分方法'] === '利活用（ジビエ利用）' ||
-      boars[i]['処分方法'] === 'ジビエ業者渡し'
-    ) {
+    if (isJibieDisposal(boars[i]['処分方法'] as string | undefined)) {
       if (boars[i]['地域'] === myInfo.area && boars[i]['ジビエ業者'] === myInfo.info?.name)
         return true;
     }
