@@ -58,8 +58,9 @@ const DateInput: React.FunctionComponent<DateInputProps> = (props) => {
   };
 
   const initForm = () => {
-    // 必須の場合のみ初期化する。
-    if (props.required) {
+    // 必須かつ当日自動入力が有効な場合のみ初期化する。
+    const shouldDefaultToday = props.defaultToday ?? props.required;
+    if (shouldDefaultToday) {
       const today = new Date();
       const yearValue = ('0000' + today.getFullYear()).slice(-4);
       const monthValue = ('00' + (today.getMonth() + 1)).slice(-2);

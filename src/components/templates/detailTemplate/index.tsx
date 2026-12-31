@@ -14,6 +14,7 @@ import { getAccessToken } from '@/utils/currentUser';
 import { useFormDataParser } from '@/utils/form-data';
 import { hasWritePermission, LayerType, toServerType } from '@/utils/gis';
 import { to_header_color, to_header_title } from '@/utils/header';
+import { clearListReturnState } from '@/utils/listReturn';
 import { alert, confirm, yesNo } from '@/utils/modal';
 
 const DetailTemplate: React.FunctionComponent = () => {
@@ -198,6 +199,7 @@ const DetailTemplate: React.FunctionComponent = () => {
       '位置情報の編集を行いますか？\n\n(いのしし捕獲情報のみ)\n※ 検体到着予定日以降に修正する場合は、下記にご連絡ください。\nTel. 058-272-8096 \n(平日8:30～12:00、13:00～17:15)',
     );
     if (requestIdRef.current !== requestId) return;
+    clearListReturnState();
     paramParser.updateData({
       dataType: layerType,
       isLocationSkipped: !yesNoCheck,

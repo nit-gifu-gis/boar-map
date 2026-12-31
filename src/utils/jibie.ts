@@ -1,13 +1,16 @@
+import { SERVER_URI } from './constants';
+import { getAccessToken } from './currentUser';
+import { isJibieDisposal, normalizeIndividualId, validateIndividualId } from './jibieId';
 import {
   MyTraderInfo,
   TraderInfo,
   TraderList,
 } from '../components/atomos/boarDetailForm/interface';
-import { SERVER_URI } from './constants';
-import { getAccessToken } from './currentUser';
+
+export { isJibieDisposal, normalizeIndividualId, validateIndividualId };
 
 export const checkLuhn = (value: string): boolean => {
-  if (value.length < 0) return false;
+  if (value.length === 0) return false;
   return calcLuhn(value.slice(0, -1)) === parseInt(value.slice(-1));
 };
 
@@ -61,26 +64,17 @@ export const fetchTraderList = async (): Promise<TraderList> => {
 
 export const getTraderByName = async (name: string, area?: string): Promise<TraderInfo | null> => {
   const list = await fetchTraderList();
-  if (area != undefined && area != null && !area && area !== ' ' && !list.area.includes(area))
+  const hasAreaFilter = area != null && area !== ' ' && area !== '';
+  if (hasAreaFilter && !list.area.includes(area)) {
     return null;
+  }
 
-  if (area == null || area === ' ' || area === '') {
-    for (let i = 0; i < list.area.length; i++) {
-      const traders = list.trader[list.area[i]];
-      for (let j = 0; j < traders.length; j++) {
-        const trader = traders[j];
-        if (trader.name === name) {
-          trader.area = list.area[i];
-          return trader;
-        }
-      }
-    }
-  } else {
-    const traders = list.trader[area];
-    for (let i = 0; i < traders.length; i++) {
-      const trader = traders[i];
+  const targetAreas = hasAreaFilter ? [area] : list.area;
+  for (const currentArea of targetAreas) {
+    const traders = list.trader[currentArea] ?? [];
+    for (const trader of traders) {
       if (trader.name === name) {
-        trader.area = area;
+        trader.area = currentArea;
         return trader;
       }
     }
@@ -93,10 +87,7 @@ export const hasTrader = async (boars: Record<string, unknown>[]): Promise<boole
   if (!myInfo) return false;
 
   for (let i = 0; i < boars.length; i++) {
-    if (
-      boars[i]['処分方法'] === '利活用（ジビエ利用）' ||
-      boars[i]['処分方法'] === 'ジビエ業者渡し'
-    ) {
+    if (isJibieDisposal(boars[i]['処分方法'] as string | undefined)) {
       if (boars[i]['地域'] === myInfo.area && boars[i]['ジビエ業者'] === myInfo.info?.name)
         return true;
     }
@@ -120,11 +111,5 @@ export const fetchTraderInfo = async (): Promise<MyTraderInfo> => {
 export const includeTrader = (list: TraderInfo[], value: TraderInfo): boolean => {
   if (value === null || value === undefined) return false;
 
-  for (let i = 0; i < list.length; i++) {
-    const v = list[i];
-    if (v.code == value.code && v.name == v.name) {
-      return true;
-    }
-  }
-  return false;
+  return list.some((v) => v.code === value.code && v.name === value.name);
 };

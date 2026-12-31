@@ -5,6 +5,7 @@ import InfoDiv from '@/components/molecules/infoDiv';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { SERVER_URI } from '@/utils/constants';
 import { getAccessToken } from '@/utils/currentUser';
+import { isJibieDisposal } from '@/utils/jibie';
 
 import { BoarInfov2ViewProps } from './interface';
 
@@ -110,8 +111,7 @@ const BoarInfov2View: React.FunctionComponent<BoarInfov2ViewProps> = ({
               )}
               <InfoDiv title='遠沈管番号' type='text' data={v.properties.遠沈管番号} />
               <InfoDiv title='処分方法' type='text' data={v.properties.処分方法} />
-              {v.properties.処分方法 === '利活用（ジビエ利用）' ||
-              v.properties.処分方法 === 'ジビエ業者渡し' ? (
+              {isJibieDisposal(v.properties.処分方法) ? (
                   <>
                     <InfoDiv title='地域（圏域）' type='text' data={v.properties.地域} />
                     <InfoDiv title='ジビエ業者' type='text' data={v.properties.ジビエ業者} />

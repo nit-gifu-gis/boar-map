@@ -1,13 +1,34 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import DateInput from '@/components/atomos/dateInput';
 import RoundButton from '@/components/atomos/roundButton';
 import SelectInput from '@/components/atomos/selectInput';
 import TextInput from '@/components/atomos/TextInput';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { consumeReturnToListOrigin } from '@/utils/listReturn';
 import { alert } from '@/utils/modal';
 
 import { SearchFormProps } from './interface';
+
+interface SavedSearchParam {
+  dataType: string;
+  date1: string;
+  date2: string;
+  arrival1?: string;
+  arrival2?: string;
+  edit1?: string;
+  edit2?: string;
+  cities?: string;
+  division?: string;
+  userList?: string;
+}
+
+const setInputValue = (id: string, value: string | undefined) => {
+  const elem = document.getElementById(id) as HTMLInputElement | HTMLSelectElement | null;
+  if (elem && value !== undefined) {
+    elem.value = value;
+  }
+};
 
 const SearchForm: React.FunctionComponent<SearchFormProps> = ({ onClick }) => {
   const { currentUser } = useCurrentUser();
@@ -15,6 +36,7 @@ const SearchForm: React.FunctionComponent<SearchFormProps> = ({ onClick }) => {
   const [dataType, setDataType] = useState('いのしし捕獲地点');
   const [searching, setSearching] = useState(false);
   const [typeList, setTypeList] = useState<string[]>(['']);
+  const pendingRestoreParamRef = useRef<SavedSearchParam | null>(null);
 
   const hasBoarSpecialFilterPermission = useMemo(() => {
     if (!currentUser) return false;
@@ -61,40 +83,48 @@ const SearchForm: React.FunctionComponent<SearchFormProps> = ({ onClick }) => {
     setDataType(list[0]);
     setTypeList(list);
 
-    if (sessionStorage.getItem('fromList') === "2") {
-      const latestSearchParamStr = localStorage.getItem("latestSearchParam");
+    const returnOrigin = consumeReturnToListOrigin();
+    if (returnOrigin === 'search') {
+      const latestSearchParamStr = localStorage.getItem('latestSearchParam');
       if (latestSearchParamStr) {
-        const latestSearchParam = JSON.parse(latestSearchParamStr);
-        (document.getElementById('division_type') as HTMLSelectElement).value =
-          latestSearchParam.dataType;
-        setDataType(latestSearchParam.dataType);
-        console.log(latestSearchParam.dataType, (document.getElementById('division_type') as HTMLSelectElement).value);
-        (document.getElementById('date1') as HTMLInputElement).value = latestSearchParam.date1;
-        (document.getElementById('date2') as HTMLInputElement).value = latestSearchParam.date2;
-        if (hasBoarSpecialFilterPermission) {
-          const arrival1Input = document.getElementById('arrival_date1') as HTMLInputElement;
-          const arrival2Input = document.getElementById('arrival_date2') as HTMLInputElement;
-          if (arrival1Input)
-            arrival1Input.value = latestSearchParam.arrival1 ? latestSearchParam.arrival1 : '';
-          if (arrival2Input)
-            arrival2Input.value = latestSearchParam.arrival2 ? latestSearchParam.arrival2 : '';
-          const edit1Input = document.getElementById('edit_date1') as HTMLInputElement;
-          const edit2Input = document.getElementById('edit_date2') as HTMLInputElement;
-          if (edit1Input)
-            edit1Input.value = latestSearchParam.edit1 ? latestSearchParam.edit1 : '';
-          if (edit2Input)
-            edit2Input.value = latestSearchParam.edit2 ? latestSearchParam.edit2 : '';
+        try {
+          const latestSearchParam = JSON.parse(latestSearchParamStr) as SavedSearchParam;
+          pendingRestoreParamRef.current = latestSearchParam;
+          if (latestSearchParam.dataType && list.includes(latestSearchParam.dataType)) {
+            setDataType(latestSearchParam.dataType);
+          }
+        } catch {
+          pendingRestoreParamRef.current = null;
         }
-        if (latestSearchParam.cities) {
-          const citiesInput = document.getElementById('cities') as HTMLInputElement;
-          if (citiesInput) citiesInput.value = latestSearchParam.cities;
-        }
-        sessionStorage.removeItem('fromList');
-        setTimeout(() =>
-          onClickSearch());
       }
     }
   }, [currentUser]);
+
+  useEffect(() => {
+    const restoreParam = pendingRestoreParamRef.current;
+    if (!restoreParam || !currentUser) return;
+    if (restoreParam.dataType && restoreParam.dataType !== dataType && typeList.includes(restoreParam.dataType)) {
+      return;
+    }
+
+    pendingRestoreParamRef.current = null;
+    setInputValue('division_type', restoreParam.dataType);
+    setInputValue('date1', restoreParam.date1);
+    setInputValue('date2', restoreParam.date2);
+    if (hasBoarSpecialFilterPermission) {
+      setInputValue('arrival_date1', restoreParam.arrival1 ?? '');
+      setInputValue('arrival_date2', restoreParam.arrival2 ?? '');
+      setInputValue('edit_date1', restoreParam.edit1 ?? '');
+      setInputValue('edit_date2', restoreParam.edit2 ?? '');
+    }
+    if (restoreParam.cities) {
+      setInputValue('cities', restoreParam.cities);
+    }
+    if (restoreParam.division) {
+      setInputValue('division', restoreParam.division);
+    }
+    setTimeout(() => onClickSearch());
+  }, [currentUser, dataType, typeList, hasBoarSpecialFilterPermission]);
 
   const validateDate = (date1: string, date2: string) => {
     const d1 = new Date(date1);
@@ -180,8 +210,7 @@ const SearchForm: React.FunctionComponent<SearchFormProps> = ({ onClick }) => {
       division: division,
       userList: userList.length !== 0 ? userList[0].name : '',
     };
-    console.log(saveParam);
-    localStorage.setItem("latestSearchParam", JSON.stringify(saveParam));
+    localStorage.setItem('latestSearchParam', JSON.stringify(saveParam));
 
     const data = new FormData();
     data.append('fromDate', date1);

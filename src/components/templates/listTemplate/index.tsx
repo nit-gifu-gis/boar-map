@@ -151,7 +151,11 @@ const ListTemplate: React.FunctionComponent = () => {
                   </div>
                 </div>
                 <div>
-                  <BoarTable features={recentResult} noteLabel={noteLabel} />
+                  <BoarTable
+                    features={recentResult}
+                    noteLabel={noteLabel}
+                    returnOrigin='recent'
+                  />
                 </div>
               </div>
             ) : (

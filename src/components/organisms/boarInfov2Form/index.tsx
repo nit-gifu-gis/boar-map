@@ -123,27 +123,11 @@ const BoarInfov2Form = React.forwardRef<FeatureEditorHandler, BoarInfov2FormProp
     const isMultiple = trap === '箱わな' || trap === '囲いわな';
     const isBlood = isMultiple && (division === '有害捕獲' || division === '狩猟');
 
+    const getCatchNum = (form: HTMLFormElement): number => {
+      return !isMultiple || isEnv ? 1 : parseInt(form['catchNum'].value, 10);
+    };
+
     const fetchData = async () => {
-      /*
-      const boarListData = await new Promise<BoarInfoFeatureV2[]>((resolve) => {
-        setBoarFormList((boarList) => {
-          const asyncFunc = async () => {
-            const list: BoarInfoFeatureV2[] = [];
-            if (boarList != null) {
-              for (let i = 0; i < boarList.length; i++) {
-                const data = await boarList[i].ref.current?.fetchData();
-                if (data != null && data != undefined) {
-                  list.push(data as BoarInfoFeatureV2);
-                }
-              }
-            }
-            resolve(list);
-          };
-          asyncFunc();
-          return boarList;
-        });
-      });
-      */
       const list: BoarInfoFeatureV2[] = [];
 
       if (boarFormList != null && Array.isArray(boarFormList)) {
@@ -166,7 +150,7 @@ const BoarInfov2Form = React.forwardRef<FeatureEditorHandler, BoarInfov2FormProp
       // 捕獲年月日
       const dateStr = form.date.value;
       // 捕獲頭数
-      const catchNum = !isMultiple || isEnv ? 1 : parseInt(form['catchNum'].value);
+      const catchNum = getCatchNum(form);
       // 捕獲者
       const catchUser = form['capture_user'].value;
       // 検体到着予定日
@@ -252,8 +236,10 @@ const BoarInfov2Form = React.forwardRef<FeatureEditorHandler, BoarInfov2FormProp
     };
 
     const validateData = async () => {
-      let valid = validateDate();
-      valid = valid && validateCatchNum();
+      const isDateValid = validateDate();
+      const isArrivalDateValid = validateArrivalDate();
+      const isCatchNumValid = validateCatchNum();
+      let valid = isDateValid && isArrivalDateValid && isCatchNumValid;
       await new Promise<void>((resolve) => {
         setBoarFormList((boarList) => {
           if (boarList != null) {
@@ -315,6 +301,18 @@ const BoarInfov2Form = React.forwardRef<FeatureEditorHandler, BoarInfov2FormProp
       return true;
     };
 
+    const validateArrivalDate = () => {
+      const form = getForm();
+      const dateStr = form['arrival_date'].value;
+      const error = checkDateError(dateStr, { allowFuture: true });
+      if (error != null) {
+        updateError('arrival_date', error);
+        return false;
+      }
+      updateError('arrival_date', undefined);
+      return true;
+    };
+
     const validateCatchNum = (): boolean => {
       if (!isMultiple || isEnv) {
         // 箱わなが選択されていない場合はnull
@@ -323,7 +321,7 @@ const BoarInfov2Form = React.forwardRef<FeatureEditorHandler, BoarInfov2FormProp
       }
 
       const form = getForm();
-      const catchNum = !isMultiple || isEnv ? 1 : parseInt(form['catchNum'].value);
+      const catchNum = getCatchNum(form);
       const maxCatchNum = isBlood ? 2 : 20;
       if (catchNum <= 0) {
         updateError('catchNum', '捕獲頭数が0以下です。');
@@ -342,7 +340,7 @@ const BoarInfov2Form = React.forwardRef<FeatureEditorHandler, BoarInfov2FormProp
       if (myTraderInfo === undefined) return;
 
       const form = getForm();
-      const catchNum = !isMultiple || isEnv ? 1 : parseInt(form['catchNum'].value);
+      const catchNum = getCatchNum(form);
       if (Number.isNaN(catchNum) || catchNum <= 0) {
         return;
       }
@@ -474,6 +472,10 @@ const BoarInfov2Form = React.forwardRef<FeatureEditorHandler, BoarInfov2FormProp
             type='date'
             id='arrival_date'
             defaultValue={featureValueOrUndefined('検体到着日')}
+            defaultToday={false}
+            required={true}
+            onChange={validateArrivalDate}
+            error={errors.arrival_date}
             caption='平日水曜日以外の午前中指定'
           />
           <div style={{ display: !isEnv && isMultiple ? 'block' : 'none' }}>

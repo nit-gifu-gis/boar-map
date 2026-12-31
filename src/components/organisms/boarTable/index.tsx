@@ -16,6 +16,7 @@ import { SERVER_URI } from '@/utils/constants';
 import { getAccessToken } from '@/utils/currentUser';
 import { useFormDataParser } from '@/utils/form-data';
 import { hasWritePermission } from '@/utils/gis';
+import { markEditingFromList } from '@/utils/listReturn';
 import { alert, yesNo } from '@/utils/modal';
 import { sortFeatures } from '@/utils/sort';
 
@@ -90,7 +91,7 @@ const BoarTable: React.FunctionComponent<BoarTableProps> = (p) => {
     const yesNoCheck = await yesNo(
       '位置情報の編集を行いますか？\n\n※ 検体到着予定日以降に修正する場合は、下記にご連絡ください。\nTel. 058-272-8096 (平日8:30～12:00、13:00～17:15)',
     );
-    sessionStorage.setItem('fromList', "1");
+    markEditingFromList(p.returnOrigin ?? 'search');
     
     paramParser.updateData({
       dataType: 'boar',

@@ -7,4 +7,5 @@ export interface DateInputProps {
   error?: boolean;
   date?: string;
   required?: boolean;
+  defaultToday?: boolean;
 }
