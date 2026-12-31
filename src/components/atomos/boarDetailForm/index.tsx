@@ -7,7 +7,15 @@ import InfoInput from '@/components/molecules/infoInput';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { SERVER_URI } from '@/utils/constants';
 import { getAccessToken } from '@/utils/currentUser';
-import { fetchTraderList, filterListByArea, getTraderByName, includeTrader } from '@/utils/jibie';
+import {
+  fetchTraderList,
+  filterListByArea,
+  getTraderByName,
+  includeTrader,
+  isJibieDisposal,
+  normalizeIndividualId,
+  validateIndividualId,
+} from '@/utils/jibie';
 import { checkDateError, checkNumberError } from '@/utils/validateData';
 
 import { BoarDetailFormHandler, BoarDetailFormProps, TraderInfo, TraderList } from './interface';
@@ -84,11 +92,19 @@ const BoarDetailForm = React.forwardRef<BoarDetailFormHandler, BoarDetailFormPro
     };
 
     const validateData = () => {
-      let valid = validateLength();
-      valid = valid && validatePCR();
-      valid = valid && validateTrader();
+      const isLengthValid = validateLength();
+      const isPcrValid = validatePCR();
+      const isTraderValid = validateTrader();
+      const isIndividualIdValid = validateIndividualIdField();
+      let valid = isLengthValid && isPcrValid && isTraderValid && isIndividualIdValid;
       Object.keys(errors).forEach((key) => {
-        if (errors[key] != null) {
+        if (
+          key !== 'length' &&
+          key !== 'pcr_date' &&
+          key !== 'trader' &&
+          key !== 'individual_id' &&
+          errors[key] != null
+        ) {
           console.warn(errors[key]);
           valid = false;
         }
@@ -96,12 +112,35 @@ const BoarDetailForm = React.forwardRef<BoarDetailFormHandler, BoarDetailFormPro
       return valid;
     };
 
+    const validateIndividualIdField = () => {
+      const form = getForm();
+      const disposal = form.disposal.options[form.disposal.selectedIndex].value;
+      if (!isJibieDisposal(disposal)) {
+        updateError('individual_id', undefined);
+        return true;
+      }
+
+      const input = form['individual_id'] as HTMLInputElement | undefined;
+      if (!input) {
+        updateError('individual_id', undefined);
+        return true;
+      }
+
+      const error = validateIndividualId(input.value);
+      if (error != null) {
+        updateError('individual_id', error);
+        return false;
+      }
+      updateError('individual_id', undefined);
+      return true;
+    };
+
     const validateTrader = () => {
       const form = getForm();
       const disposal = form.disposal.options[form.disposal.selectedIndex].value;
 
       // ジビエ利用ではない場合には終了する。
-      if (disposal !== '利活用（ジビエ利用）' && disposal !== 'ジビエ業者渡し') {
+      if (!isJibieDisposal(disposal)) {
         updateError('trader', undefined);
         return true;
       }
@@ -157,7 +196,7 @@ const BoarDetailForm = React.forwardRef<BoarDetailFormHandler, BoarDetailFormPro
       }
 
       // (ジビエ利用の場合はこれがtrueになる。)
-      const isJibie = disposal === '利活用（ジビエ利用）' || disposal === 'ジビエ業者渡し';
+      const isJibie = isJibieDisposal(disposal);
       // 地域
       let jibieArea = '';
       if (isJibie && trader && trader !== true) {
@@ -169,6 +208,14 @@ const BoarDetailForm = React.forwardRef<BoarDetailFormHandler, BoarDetailFormPro
       if (isJibie && trader && trader !== true) {
         jibieTrader = trader.name;
       }
+
+      // 個体管理番号（ジビエ利用以外に変更された場合はクリア）
+      const individualIdInput = form['individual_id'] as HTMLInputElement | undefined;
+      const individualId = isJibie
+        ? individualIdInput
+          ? normalizeIndividualId(individualIdInput.value)
+          : props.detail?.properties.個体管理番 ?? ''
+        : '';
 
       // PCR日
       const pcr_date = form.pcr_date.value as string;
@@ -188,8 +235,7 @@ const BoarDetailForm = React.forwardRef<BoarDetailFormHandler, BoarDetailFormPro
           地域: jibieArea,
           ジビエ業者: jibieTrader,
           遠沈管番号: enchinkan,
-          個体管理番:
-            props.detail?.properties.個体管理番 != null ? props.detail.properties.個体管理番 : '',
+          個体管理番: individualId,
           情報番号:
             props.detail?.properties.情報番号 != null ? props.detail.properties.情報番号 : '',
           枝番: '',
@@ -420,10 +466,7 @@ const BoarDetailForm = React.forwardRef<BoarDetailFormHandler, BoarDetailFormPro
           />
           <div
             style={{
-              display:
-                disposalValue === '利活用（ジビエ利用）' || disposalValue === 'ジビエ業者渡し'
-                  ? 'block'
-                  : 'none',
+              display: isJibieDisposal(disposalValue) ? 'block' : 'none',
             }}
           >
             <InfoInput
@@ -459,16 +502,19 @@ const BoarDetailForm = React.forwardRef<BoarDetailFormHandler, BoarDetailFormPro
               onChange={onChangeTrader}
             />
 
-            {props.detail?.properties.個体管理番 != null &&
-            props.detail?.properties.個体管理番 != '' ? (
-                <InfoDiv
-                  title='個体管理番号'
-                  type='text'
-                  data={props.detail?.properties.個体管理番}
-                />
-              ) : (
-                <></>
-              )}
+            {props.detail != null ? (
+              <InfoInput
+                title='個体管理番号'
+                type='text'
+                id='individual_id'
+                defaultValue={featureValueOrUndefined('個体管理番') ?? ''}
+                caption='空欄のまま登録すると自動で採番されます（例: A126-001 または A126001）'
+                onChange={validateIndividualIdField}
+                error={errors.individual_id}
+              />
+            ) : (
+              <></>
+            )}
           </div>
           <div
             style={{
