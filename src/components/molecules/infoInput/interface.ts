@@ -14,6 +14,7 @@ export interface InfoInputProps {
   rows?: number;
   maxLength?: number;
   required?: boolean;
+  defaultToday?: boolean;
   lat?: number;
   lng?: number;
   caption?: string;
